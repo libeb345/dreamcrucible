@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "GPL-3.0-only"
+
+[[mods]]
+modId = "dreamcrucible"
+version = "0.1.0"
+displayName = "Dream Crucible"
+authors = "libeb345"
+description = '''The content half: twenty memories taken from vanilla events, fifteen hidden reactions, six dream places. Daytime experience becomes dream material; the dream is text you read, and one decision you make.'''
+
+[[dependencies.dreamcrucible]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.248,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.dreamcrucible]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.22)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.dreamcrucible]]
+modId = "dreamcore"
+type = "required"
+versionRange = "[0.1.0,0.2.0)"
+ordering = "AFTER"
+side = "BOTH"

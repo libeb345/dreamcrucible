@@ -1,0 +1,190 @@
+{
+  "reactions": [
+    {
+      "a": "wolf_tamed",
+      "b": "lava_escape",
+      "theme": "ashwood",
+      "kind": "blueprint"
+    },
+    {
+      "a": "lava_escape",
+      "b": "golden_apple",
+      "theme": "ashwood",
+      "kind": "blueprint"
+    },
+    {
+      "a": "first_diamond",
+      "b": "lost",
+      "theme": "underlabyrinth",
+      "kind": "coord"
+    },
+    {
+      "a": "wolf_died",
+      "b": "wolf_tamed",
+      "theme": "shadowmoor",
+      "kind": "blueprint"
+    },
+    {
+      "a": "creeper_home",
+      "b": "thunderstruck",
+      "theme": "ashwood",
+      "kind": "intel"
+    },
+    {
+      "a": "drowned_deep",
+      "b": "ender_pearl",
+      "theme": "soundless_well",
+      "kind": "blueprint"
+    },
+    {
+      "a": "ancient_city",
+      "b": "first_diamond",
+      "theme": "underlabyrinth",
+      "kind": "intel"
+    },
+    {
+      "a": "nether_entry",
+      "b": "first_iron",
+      "theme": "熔岩巢穴",
+      "kind": "blueprint"
+    },
+    {
+      "a": "village_trade",
+      "b": "raid_survive",
+      "theme": "old_house",
+      "kind": "intel"
+    },
+    {
+      "a": "bee_sting",
+      "b": "harvest",
+      "theme": "honeyfield",
+      "kind": "blueprint"
+    },
+    {
+      "a": "first_night",
+      "b": "long_sleep",
+      "theme": "old_house",
+      "kind": "blueprint"
+    },
+    {
+      "a": "lost",
+      "b": "ender_pearl",
+      "theme": "underlabyrinth",
+      "kind": "blueprint"
+    },
+    {
+      "a": "minecart",
+      "b": "first_iron",
+      "theme": "熔岩巢穴",
+      "kind": "coord"
+    },
+    {
+      "a": "wolf_tamed",
+      "b": "bee_sting",
+      "theme": "honeyfield",
+      "kind": "blueprint"
+    },
+    {
+      "a": "creeper_home",
+      "b": "golden_apple",
+      "theme": "ashwood",
+      "kind": "blueprint"
+    },
+    {
+      "a": "wood_chopped",
+      "b": "crafted",
+      "theme": "old_house",
+      "kind": "blueprint"
+    },
+    {
+      "a": "stone_mined",
+      "b": "wood_chopped",
+      "theme": "underlabyrinth",
+      "kind": "intel"
+    },
+    {
+      "a": "fishing",
+      "b": "cooked",
+      "theme": "honeyfield",
+      "kind": "blueprint"
+    },
+    {
+      "a": "farm_planted",
+      "b": "animal_bred",
+      "theme": "honeyfield",
+      "kind": "blueprint"
+    },
+    {
+      "a": "sheared",
+      "b": "crafted",
+      "theme": "old_house",
+      "kind": "blueprint"
+    },
+    {
+      "a": "walked_far",
+      "b": "lost",
+      "theme": "underlabyrinth",
+      "kind": "intel"
+    },
+    {
+      "a": "fall_hurt",
+      "b": "walked_far",
+      "theme": "soundless_well",
+      "kind": "intel"
+    },
+    {
+      "a": "fishing",
+      "b": "walked_far",
+      "theme": "soundless_well",
+      "kind": "intel"
+    },
+    {
+      "a": "stone_mined",
+      "b": "fall_hurt",
+      "theme": "underlabyrinth",
+      "kind": "intel"
+    },
+    {
+      "a": "idle_day",
+      "b": "long_sleep",
+      "theme": "old_house",
+      "kind": "blueprint"
+    },
+    {
+      "a": "stood_still",
+      "b": "idle_day",
+      "theme": "old_house",
+      "kind": "blueprint"
+    },
+    {
+      "a": "stood_still",
+      "b": "watched_sky",
+      "theme": "soundless_well",
+      "kind": "intel"
+    },
+    {
+      "a": "sat_by_fire",
+      "b": "cooked",
+      "theme": "ashwood",
+      "kind": "blueprint"
+    },
+    {
+      "a": "rained_on",
+      "b": "farm_planted",
+      "theme": "honeyfield",
+      "kind": "intel"
+    },
+    {
+      "a": "slept_day",
+      "b": "long_sleep",
+      "theme": "old_house",
+      "kind": "intel"
+    },
+    {
+      "a": "watched_sky",
+      "b": "nether_entry",
+      "theme": "soundless_well",
+      "kind": "intel"
+    }
+  ]
+}

@@ -1,0 +1,220 @@
+{
+  "memories": [
+    {
+      "id": "wolf_tamed",
+      "affinity": "beast",
+      "strength": 2,
+      "valence": "light"
+    },
+    {
+      "id": "lava_escape",
+      "affinity": "fire",
+      "strength": 3,
+      "valence": "trauma"
+    },
+    {
+      "id": "first_diamond",
+      "affinity": "stone",
+      "strength": 3,
+      "valence": "light"
+    },
+    {
+      "id": "creeper_home",
+      "affinity": "fire",
+      "strength": 3,
+      "valence": "trauma"
+    },
+    {
+      "id": "golden_apple",
+      "affinity": "home",
+      "strength": 2,
+      "valence": "light"
+    },
+    {
+      "id": "lost",
+      "affinity": "void",
+      "strength": 2,
+      "valence": "trauma"
+    },
+    {
+      "id": "wolf_died",
+      "affinity": "beast",
+      "strength": 3,
+      "valence": "trauma"
+    },
+    {
+      "id": "first_night",
+      "affinity": "void",
+      "strength": 2,
+      "valence": "light"
+    },
+    {
+      "id": "first_iron",
+      "affinity": "fire",
+      "strength": 2,
+      "valence": "light"
+    },
+    {
+      "id": "drowned_deep",
+      "affinity": "void",
+      "strength": 2,
+      "valence": "trauma"
+    },
+    {
+      "id": "village_trade",
+      "affinity": "home",
+      "strength": 2,
+      "valence": "light"
+    },
+    {
+      "id": "nether_entry",
+      "affinity": "fire",
+      "strength": 3,
+      "valence": "trauma"
+    },
+    {
+      "id": "ender_pearl",
+      "affinity": "void",
+      "strength": 2,
+      "valence": "light"
+    },
+    {
+      "id": "bee_sting",
+      "affinity": "bloom",
+      "strength": 1,
+      "valence": "trauma"
+    },
+    {
+      "id": "harvest",
+      "affinity": "bloom",
+      "strength": 2,
+      "valence": "light"
+    },
+    {
+      "id": "raid_survive",
+      "affinity": "home",
+      "strength": 3,
+      "valence": "trauma"
+    },
+    {
+      "id": "ancient_city",
+      "affinity": "stone",
+      "strength": 3,
+      "valence": "trauma"
+    },
+    {
+      "id": "minecart",
+      "affinity": "stone",
+      "strength": 2,
+      "valence": "light"
+    },
+    {
+      "id": "thunderstruck",
+      "affinity": "void",
+      "strength": 3,
+      "valence": "trauma"
+    },
+    {
+      "id": "long_sleep",
+      "affinity": "home",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "wood_chopped",
+      "affinity": "home",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "stone_mined",
+      "affinity": "stone",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "fishing",
+      "affinity": "bloom",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "crafted",
+      "affinity": "home",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "cooked",
+      "affinity": "fire",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "farm_planted",
+      "affinity": "bloom",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "animal_bred",
+      "affinity": "beast",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "sheared",
+      "affinity": "beast",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "walked_far",
+      "affinity": "void",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "fall_hurt",
+      "affinity": "void",
+      "strength": 1,
+      "valence": "trauma"
+    },
+    {
+      "id": "idle_day",
+      "affinity": "home",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "stood_still",
+      "affinity": "void",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "watched_sky",
+      "affinity": "void",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "slept_day",
+      "affinity": "home",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "sat_by_fire",
+      "affinity": "fire",
+      "strength": 1,
+      "valence": "light"
+    },
+    {
+      "id": "rained_on",
+      "affinity": "bloom",
+      "strength": 1,
+      "valence": "light"
+    }
+  ]
+}

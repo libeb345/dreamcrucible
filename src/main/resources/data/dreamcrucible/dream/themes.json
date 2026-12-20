@@ -1,0 +1,28 @@
+{
+  "themes": [
+    {
+      "id": "ashwood",
+      "affinity": "fire"
+    },
+    {
+      "id": "shadowmoor",
+      "affinity": "beast"
+    },
+    {
+      "id": "underlabyrinth",
+      "affinity": "stone"
+    },
+    {
+      "id": "soundless_well",
+      "affinity": "void"
+    },
+    {
+      "id": "honeyfield",
+      "affinity": "bloom"
+    },
+    {
+      "id": "old_house",
+      "affinity": "home"
+    }
+  ]
+}

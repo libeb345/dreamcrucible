@@ -1,0 +1,12 @@
+{
+  "type": "dreamcrucible:reaction",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "dreamcrucible:reaction",
+      "lakes": false,
+      "features": false,
+      "layers": []
+    }
+  }
+}
