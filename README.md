@@ -6,6 +6,8 @@ Content pack for **Dream Crucible**: daytime experience becomes memories, memori
 
 - 36 memories captured from vanilla activities, with 36 triggers
 - 6 dream places and 31 reactions (blueprints, coordinates, intel)
+- 17 forgeable blueprints: a solved recipe leaves a scroll you cash in at a bed for real materials
+- 18 lure items that steer the night toward one dream family when left by the pillow
 - Dream dimension (`dreamcrucible:reaction`) with 3x3 room layers, wake bell, dream well and relic altar
 - 10 relics and a trauma boss, the Shadow Wolf
 - 48 configuration keys
@@ -32,6 +34,7 @@ Content pack for **Dream Crucible**: daytime experience becomes memories, memori
 |---|---|---|
 | `/dreamtest arena` | OP | Build one arena room per affinity and report block counts and bell/altar/well placement |
 | `/dreamtest enter` | OP | Enter a test run directly |
+| `/dreamtest scroll` | OP | Hand out every blueprint scroll and its knowledge, for checking the forge |
 
 The `/dream ...` commands come from [dreamcore](https://github.com/libeb345/dreamcore).
 

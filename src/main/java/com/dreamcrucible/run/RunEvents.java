@@ -33,7 +33,7 @@ public final class RunEvents {
             return;
         }
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (!RunSession.active(player) || player.level().dimension() != RunSession.DREAM) {
+            if (!RunSession.active(player) || !player.level().dimension().equals(RunSession.DREAM)) {
                 continue;
             }
             RunSession.Run run = RunSession.run(player);
@@ -146,7 +146,7 @@ public final class RunEvents {
         if (!(event.getEntity() instanceof ServerPlayer player) || !RunSession.active(player)) {
             return;
         }
-        if (event.getFrom() == RunSession.DREAM && event.getTo() != RunSession.DREAM) {
+        if (event.getFrom().equals(RunSession.DREAM) && !event.getTo().equals(RunSession.DREAM)) {
             RunSession.abort(player);
         }
     }

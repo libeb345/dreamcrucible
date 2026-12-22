@@ -1,0 +1,89 @@
+{
+  "blueprints": [
+    {
+      "a": "wolf_tamed", "b": "lava_escape",
+      "item": "minecraft:wolf_armor", "residue": 8,
+      "cost": { "minecraft:leather": 4, "minecraft:blaze_powder": 2 }
+    },
+    {
+      "a": "lava_escape", "b": "golden_apple",
+      "item": "minecraft:golden_apple", "residue": 10,
+      "cost": { "minecraft:apple": 1, "minecraft:gold_ingot": 8 }
+    },
+    {
+      "a": "wolf_died", "b": "wolf_tamed",
+      "item": "minecraft:lead", "residue": 6,
+      "cost": { "minecraft:string": 4, "minecraft:slime_ball": 1 }
+    },
+    {
+      "a": "drowned_deep", "b": "ender_pearl",
+      "item": "minecraft:heart_of_the_sea", "residue": 12,
+      "cost": { "minecraft:nautilus_shell": 1, "minecraft:prismarine_shard": 4 }
+    },
+    {
+      "a": "nether_entry", "b": "first_iron",
+      "item": "minecraft:flint_and_steel", "residue": 6,
+      "cost": { "minecraft:iron_ingot": 1, "minecraft:flint": 1 }
+    },
+    {
+      "a": "bee_sting", "b": "harvest",
+      "item": "minecraft:beehive", "residue": 8,
+      "cost": { "minecraft:oak_planks": 6, "minecraft:honeycomb": 3 }
+    },
+    {
+      "a": "first_night", "b": "long_sleep",
+      "item": "minecraft:white_bed", "residue": 4,
+      "cost": { "minecraft:white_wool": 3, "minecraft:oak_planks": 3 }
+    },
+    {
+      "a": "lost", "b": "ender_pearl",
+      "item": "minecraft:compass", "residue": 6,
+      "cost": { "minecraft:iron_ingot": 4, "minecraft:redstone": 1 }
+    },
+    {
+      "a": "wolf_tamed", "b": "bee_sting",
+      "item": "minecraft:name_tag", "residue": 7,
+      "cost": { "minecraft:paper": 3, "minecraft:gold_ingot": 1 }
+    },
+    {
+      "a": "creeper_home", "b": "golden_apple",
+      "item": "minecraft:shield", "residue": 8,
+      "cost": { "minecraft:oak_planks": 6, "minecraft:iron_ingot": 1 }
+    },
+    {
+      "a": "wood_chopped", "b": "crafted",
+      "item": "minecraft:crafting_table", "residue": 3,
+      "cost": { "minecraft:oak_planks": 4 }
+    },
+    {
+      "a": "fishing", "b": "cooked",
+      "item": "minecraft:campfire", "residue": 6,
+      "cost": { "minecraft:stick": 3, "minecraft:coal": 1, "minecraft:oak_log": 3 }
+    },
+    {
+      "a": "farm_planted", "b": "animal_bred",
+      "item": "minecraft:composter", "residue": 5,
+      "cost": { "minecraft:oak_slab": 7 }
+    },
+    {
+      "a": "sheared", "b": "crafted",
+      "item": "minecraft:loom", "residue": 5,
+      "cost": { "minecraft:string": 2, "minecraft:oak_planks": 2 }
+    },
+    {
+      "a": "idle_day", "b": "long_sleep",
+      "item": "minecraft:clock", "residue": 5,
+      "cost": { "minecraft:gold_ingot": 4, "minecraft:redstone": 1 }
+    },
+    {
+      "a": "stood_still", "b": "idle_day",
+      "item": "minecraft:painting", "residue": 4,
+      "cost": { "minecraft:stick": 8, "minecraft:white_wool": 1 }
+    },
+    {
+      "a": "sat_by_fire", "b": "cooked",
+      "item": "minecraft:smoker", "residue": 5,
+      "cost": { "minecraft:furnace": 1, "minecraft:oak_log": 4 }
+    }
+  ]
+}

@@ -45,7 +45,7 @@
     {
       "a": "nether_entry",
       "b": "first_iron",
-      "theme": "熔岩巢穴",
+      "theme": "ashwood",
       "kind": "blueprint"
     },
     {
@@ -75,7 +75,7 @@
     {
       "a": "minecart",
       "b": "first_iron",
-      "theme": "熔岩巢穴",
+      "theme": "ashwood",
       "kind": "coord"
     },
     {

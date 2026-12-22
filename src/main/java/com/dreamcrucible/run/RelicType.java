@@ -18,25 +18,25 @@ import java.util.List;
  * Effects are either a passive potion pulse or a flag the event handlers check.
  */
 public enum RelicType {
-    EMBER_HEART("ember_heart", "余烬之心", "Ember Heart", "minecraft:item/blaze_powder",
+    EMBER_HEART("ember_heart", "余烬之心", "Ember Heart", "dreamcrucible:item/relic_ember_heart",
             "命中时点燃目标", "Hits set the target alight"),
-    SLAG_GLOVE("slag_glove", "炉渣手套", "Slag Glove", "minecraft:item/netherite_scrap",
+    SLAG_GLOVE("slag_glove", "炉渣手套", "Slag Glove", "dreamcrucible:item/relic_slag_glove",
             "火焰伤害减半", "Fire damage is halved"),
-    QUARTZ_PRISM("quartz_prism", "石英棱镜", "Quartz Prism", "minecraft:item/quartz",
+    QUARTZ_PRISM("quartz_prism", "石英棱镜", "Quartz Prism", "dreamcrucible:item/relic_quartz_prism",
             "每层第一次受伤免疫", "The first hit each layer is ignored"),
-    VOID_NEEDLE("void_needle", "虚空针", "Void Needle", "minecraft:item/amethyst_shard",
+    VOID_NEEDLE("void_needle", "虚空针", "Void Needle", "dreamcrucible:item/relic_void_needle",
             "夜视，且不受摔落伤害", "Night vision, and falling cannot hurt you"),
-    HONEY_DROP("honey_drop", "蜜滴", "Honey Drop", "minecraft:item/honeycomb",
+    HONEY_DROP("honey_drop", "蜜滴", "Honey Drop", "dreamcrucible:item/relic_honey_drop",
             "击杀回复 2 点生命", "Kills restore two hearts"),
-    OLD_DOORPLATE("old_doorplate", "旧门牌", "Old Doorplate", "minecraft:item/oak_door",
+    OLD_DOORPLATE("old_doorplate", "旧门牌", "Old Doorplate", "dreamcrucible:item/relic_old_doorplate",
             "低血量时被送回本层入口", "Below three hearts you are pulled back to the entrance"),
-    THUNDER_BELL("thunder_bell", "鸣雷铃", "Thunder Bell", "minecraft:item/bell",
+    THUNDER_BELL("thunder_bell", "鸣雷铃", "Thunder Bell", "dreamcrucible:item/relic_thunder_bell",
             "进入新一层时周围怪物被定住", "Entering a layer stuns nearby monsters"),
-    FOLD_BOOTS("fold_boots", "折跃靴", "Fold Boots", "minecraft:item/leather_boots",
+    FOLD_BOOTS("fold_boots", "折跃靴", "Fold Boots", "dreamcrucible:item/relic_fold_boots",
             "移动速度提升", "You move faster"),
-    SILENCE_BLANKET("silence_blanket", "静默毯", "Silence Blanket", "minecraft:item/white_wool",
+    SILENCE_BLANKET("silence_blanket", "静默毯", "Silence Blanket", "dreamcrucible:item/relic_silence_blanket",
             "怪物不会主动锁定你", "Monsters do not pick you as a target"),
-    MOON_CHARM("moon_charm", "月露护符", "Moon Charm", "minecraft:item/phantom_membrane",
+    MOON_CHARM("moon_charm", "月露护符", "Moon Charm", "dreamcrucible:item/relic_moon_charm",
             "持续抗性提升", "Constant resistance");
 
     private final String id;

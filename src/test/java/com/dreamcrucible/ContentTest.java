@@ -1,6 +1,8 @@
 package com.dreamcrucible;
 
+import com.dreamcrucible.content.Blueprints;
 import com.dreamcrucible.content.CrucibleData;
+import com.dreamcrucible.content.Lures;
 import com.dreamcrucible.run.RelicType;
 import com.dreamcore.content.Affinity;
 import com.dreamcore.content.MemoryTag;
@@ -12,6 +14,9 @@ import com.dreamcore.api.DreamTuning;
 import com.dreamcore.registry.MemoryRegistry;
 import com.dreamcore.registry.Reaction;
 import com.dreamcore.registry.ThemeRegistry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -140,6 +145,145 @@ class ContentTest {
     }
 
     @Test
+    void everyReactionLandsInAPlaceThatExists() {
+        for (Reaction reaction : Reaction.all()) {
+            assertTrue(ThemeRegistry.byId(reaction.theme()).isPresent(),
+                    reaction.pairKey() + " names the place " + reaction.theme() + ", which is not registered");
+        }
+    }
+
+    @Test
+    void everyBlueprintInTheDataIsAForgeableReaction() {
+        assertEquals(17, Blueprints.size());
+        for (Blueprints.Blueprint blueprint : Blueprints.all()) {
+            Optional<Reaction> reaction = Reaction.find(blueprint.a(), blueprint.b());
+            assertTrue(reaction.isPresent(), blueprint.a() + "/" + blueprint.b() + " is not a reaction");
+            assertEquals(Reaction.Kind.BLUEPRINT, reaction.get().productKind(),
+                    blueprint.pairKey() + " is not a blueprint reaction");
+            assertTrue(blueprint.itemId().matches("[a-z0-9_.-]+:[a-z0-9_./-]+"),
+                    "bad product id " + blueprint.itemId());
+            assertFalse(blueprint.cost().isEmpty(), blueprint.pairKey() + " costs nothing");
+            for (String item : blueprint.cost().keySet()) {
+                assertTrue(item.matches("[a-z0-9_.-]+:[a-z0-9_./-]+"), "bad cost id " + item);
+                assertTrue(blueprint.cost().get(item) > 0, item + " costs a non-positive amount");
+            }
+            assertTrue(blueprint.residue() >= 0);
+            assertTrue(zh.containsKey("reaction." + blueprint.pairKey() + ".product"));
+        }
+    }
+
+    @Test
+    void theCaptureTagsCoverOtherModsFoodCropsAndStone() {
+        // A pack's own crops, cooked food and stone are the whole point of these tags: without the
+        // convention entries a 300-mod pack would never award 采石 or 丰收 again.
+        assertTrue(values("item", "harvestable").contains("#c:crops"), "modded crops are not a harvest");
+        Set<String> cooked = values("item", "cooked_food");
+        assertTrue(cooked.contains("#c:foods/cooked_meat"), "modded cooked meat is not food");
+        assertTrue(cooked.contains("#c:foods/cooked_fish"), "modded cooked fish is not food");
+        assertTrue(cooked.contains("#c:foods/bread"), "modded bread is not food");
+        Set<String> stone = values("block", "dream_stone");
+        assertTrue(stone.contains("#c:stones"), "modded stone is not quarrying");
+        assertTrue(stone.contains("#minecraft:base_stone_overworld"));
+    }
+
+    private static Set<String> values(String kind, String name) {
+        try (java.io.InputStream stream = ContentTest.class.getResourceAsStream(
+                "/data/dreamcrucible/tags/" + kind + "/" + name + ".json")) {
+            assertNotNull(stream, "missing tag " + kind + "/" + name);
+            String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            Set<String> out = new LinkedHashSet<>();
+            for (com.google.gson.JsonElement element : com.google.gson.JsonParser.parseString(json)
+                    .getAsJsonObject().getAsJsonArray("values")) {
+                out.add(element.getAsString());
+            }
+            return out;
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
+    void everyCoordinateEntryNamesARealPlace() {
+
+        Set<String> coordinatePairs = new LinkedHashSet<>();
+        for (Reaction reaction : Reaction.all()) {
+            if (reaction.productKind() == Reaction.Kind.COORD) {
+                coordinatePairs.add(reaction.pairKey());
+            }
+        }
+        assertFalse(coordinatePairs.isEmpty(), "the content set has coordinates to pay off");
+
+        Set<String> named = new LinkedHashSet<>();
+        for (com.dreamcrucible.content.Leads.Place place : com.dreamcrucible.content.Leads.all()) {
+            assertTrue(coordinatePairs.contains(place.pairKey()),
+                    place.pairKey() + " is not a coordinate reaction, so it has nowhere to point");
+            assertTrue(named.add(place.pairKey()), "two leads for " + place.pairKey());
+            assertNotNull(ResourceLocation.tryParse(place.structure()), "bad structure " + place.structure());
+            assertNotNull(ResourceLocation.tryParse(place.dimension()), "bad dimension " + place.dimension());
+            assertTrue(place.radiusChunks() > 0, place.pairKey() + " searches nothing");
+            assertFalse(place.label().isBlank(), place.pairKey() + " does not name what it found");
+            assertTrue(zh.containsKey(place.label()), place.label());
+            assertTrue(en.containsKey(place.label()), place.label());
+        }
+        // A coordinate the content set never resolves would be paid in text only, which is the gap this
+        // data file closes; the two sets have to be the same.
+        assertEquals(coordinatePairs, named);
+    }
+
+    @Test
+    void everyLureNamesAnItemAndAFamily() {
+        assertTrue(Lures.size() >= 12, "expected a real table of lures, found " + Lures.size());
+        for (String item : Lures.items()) {
+            assertTrue(item.matches("[a-z0-9_.-]+:[a-z0-9_./-]+"), "bad lure id " + item);
+            assertTrue(Lures.affinityOf(item).isPresent(), item);
+        }
+    }
+
+    @Test
+    void everyRelicAndBlockHasItsOwnTexture() throws IOException {
+        Path textures = sourceRoot().resolveSibling("resources")
+                .resolve("assets/dreamcrucible/textures");
+        for (RelicType relic : RelicType.all()) {
+            String path = relic.texture().replace(':', '/').split("/", 2)[1];
+            assertTrue(Files.isRegularFile(textures.resolve(path + ".png")),
+                    "missing texture " + relic.texture());
+        }
+        for (String block : List.of("wake_bell", "dream_well", "relic_altar")) {
+            assertTrue(Files.isRegularFile(textures.resolve("block/" + block + ".png")), block);
+        }
+        assertTrue(Files.isRegularFile(textures.resolve("item/blueprint_scroll.png")));
+    }
+
+    @Test
+    void everyBlueprintAndLureNamesAnItemThatExists() {
+        for (Blueprints.Blueprint blueprint : Blueprints.all()) {
+            assertTrue(itemExists(blueprint.itemId()), "unknown product item " + blueprint.itemId());
+            for (String cost : blueprint.cost().keySet()) {
+                assertTrue(itemExists(cost), "unknown cost item " + cost);
+            }
+        }
+        for (String lure : Lures.items()) {
+            assertTrue(itemExists(lure), "unknown lure item " + lure);
+        }
+    }
+
+    private static boolean itemExists(String id) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        return key != null && BuiltInRegistries.ITEM.get(key) != Items.AIR;
+    }
+
+    @Test
+    void theScrollIsFullyTranslated() {
+        for (String key : List.of("item.dreamcrucible.blueprint_scroll",
+                "item.dreamcrucible.blueprint_scroll.named", "item.dreamcrucible.blueprint_scroll.blank",
+                "item.dreamcrucible.blueprint_scroll.cost", "item.dreamcrucible.blueprint_scroll.residue",
+                "item.dreamcrucible.blueprint_scroll.hint")) {
+            assertTrue(zh.containsKey(key), key);
+            assertTrue(en.containsKey(key), key);
+        }
+    }
+
+    @Test
     void aNightOfRealContentReadsCorrectly() {
         DreamScript script = DreamNarrator.narrate(new DreamRequest(
                 List.of(MemoryRegistry.get("wolf_tamed"), MemoryRegistry.get("lava_escape")),
@@ -239,9 +383,11 @@ class ContentTest {
         assertEquals(36, count("memories.json", "memories"));
         assertEquals(6, count("themes.json", "themes"));
         assertEquals(31, count("reactions.json", "reactions"));
+        assertEquals(2, count("leads.json", "leads"));
         assertEquals(count("memories.json", "memories"), MemoryRegistry.size());
         assertEquals(count("themes.json", "themes"), ThemeRegistry.size());
         assertEquals(count("reactions.json", "reactions"), Reaction.size());
+        assertEquals(count("leads.json", "leads"), com.dreamcrucible.content.Leads.size());
     }
 
     private static int count(String file, String key) {
@@ -263,5 +409,11 @@ class ContentTest {
         assertEquals(5, com.dreamcrucible.config.CrucibleConfig.i(values.maxLayers));
         assertEquals(90.0, com.dreamcrucible.config.CrucibleConfig.d(values.bossHealth));
         assertEquals(48, com.dreamcrucible.run.ArenaBuilder.footprint());
+        assertEquals(96, com.dreamcrucible.config.CrucibleConfig.i(values.leadsSearchRadiusChunks));
+        assertEquals(200, com.dreamcrucible.config.CrucibleConfig.i(values.doorplateCooldownTicks),
+                "the old doorplate must not rescue the player more than once every ten seconds");
+        assertEquals(3, com.dreamcrucible.config.CrucibleConfig.i(values.foldStepCost));
+        assertFalse(com.dreamcrucible.config.CrucibleConfig.b(values.leadsSkipExistingChunks),
+                "the default search behaves like /locate");
     }
 }

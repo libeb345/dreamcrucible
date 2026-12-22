@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "minecraft:item/phantom_membrane"
+    "layer0": "dreamcrucible:item/relic_moon_charm"
   }
 }

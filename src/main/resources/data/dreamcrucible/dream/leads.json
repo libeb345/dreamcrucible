@@ -1,0 +1,20 @@
+{
+  "leads": [
+    {
+      "a": "first_diamond",
+      "b": "lost",
+      "structure": "minecraft:mineshaft",
+      "dimension": "minecraft:overworld",
+      "label": "dreamcrucible.lead.mineshaft",
+      "radiusChunks": 96
+    },
+    {
+      "a": "first_iron",
+      "b": "minecart",
+      "structure": "minecraft:eye_of_ender_located",
+      "dimension": "minecraft:overworld",
+      "label": "dreamcrucible.lead.stronghold",
+      "radiusChunks": 200
+    }
+  ]
+}

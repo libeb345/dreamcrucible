@@ -1,5 +1,6 @@
 package com.dreamcrucible.run;
 
+import com.dreamcrucible.DreamCrucible;
 import com.dreamcore.api.DreamCoreApi;
 import com.dreamcore.api.DreamRunLauncher;
 import com.dreamcore.content.Affinity;
@@ -16,7 +17,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -60,23 +63,30 @@ public final class RunSession {
         final long seed;
         /** Scoreboard tag on every mob this run spawned, so the night can take its own monsters away. */
         final String mobTag;
+        /** Which arena of the dream dimension this run owns for its whole life. */
+        final int slot;
         final List<RelicType> relics = new ArrayList<>();
         /** Every layer built so far: each one spawns its own mobs in its own arena. */
         final List<BlockPos> origins = new ArrayList<>();
         int layer = 1;
         int erosion;
         int lucidity = 10;
+        /** When each active ability was last spent, so a relic cannot be spammed. */
+        final Map<String, Long> skillUsedAt = new HashMap<>();
         boolean bossKilled;
         boolean bossSpawned;
         int freeHitLayer = -1;
+        /** Next tick the old doorplate may pull the player back again; without it the relic teleports every second. */
+        long doorplateReadyAt;
         BlockPos origin = BlockPos.ZERO;
         ArenaBuilder.Arena arena;
 
-        Run(DreamScript script, Affinity affinity, long seed, String mobTag) {
+        Run(DreamScript script, Affinity affinity, long seed, String mobTag, int slot) {
             this.script = script;
             this.affinity = affinity;
             this.seed = seed;
             this.mobTag = mobTag;
+            this.slot = slot;
         }
     }
 
@@ -103,11 +113,13 @@ public final class RunSession {
         Affinity affinity = affinityOf(script);
         Run run = new Run(script, affinity,
                 player.getServer().overworld().getSeed() ^ script.baseResidue() ^ player.getId(),
-                "dreamcrucible_run_" + NEXT_RUN_ID.incrementAndGet());
+                "dreamcrucible_run_" + NEXT_RUN_ID.incrementAndGet(),
+                freeSlot(player, Math.max(1, CrucibleConfig.i(CrucibleConfig.VALUES.arenaSlots))));
         run.lucidity = CrucibleConfig.i(CrucibleConfig.VALUES.startingLucidity)
                 + (PlayerDreamData.load(player).hasUnlock("deep_lucidity")
                 ? CrucibleConfig.i(CrucibleConfig.VALUES.lucidityUnlockBonus) : 0);
         RUNS.put(player.getUUID(), run);
+        DreamCoreApi.setRunInProgress(player, true);
         buildLayer(level, player, run);
         player.displayClientMessage(Component.translatable("dreamcrucible.msg.layer", 1, script.themeName())
                 .withStyle(ChatFormatting.LIGHT_PURPLE), true);
@@ -119,12 +131,52 @@ public final class RunSession {
         return ThemeRegistry.affinityOf(script.themeId()).orElse(Affinity.VOID);
     }
 
+    /**
+     * The first arena slot nobody is standing in.
+     *
+     * <p>A hash of the player UUID cannot do this job: two players hash into the same slot often
+     * enough to matter on a busy server, and the second one builds over the first one's bell, well and
+     * altar. Slots are taken from the live runs instead, so two players only share an arena when every
+     * slot is already in use, and then the log says so.
+     */
+    private static int freeSlot(ServerPlayer player, int slots) {
+        List<Integer> occupied = new ArrayList<>(RUNS.size());
+        for (Run other : RUNS.values()) {
+            occupied.add(other.slot);
+        }
+        int fallback = Math.floorMod(player.getUUID().hashCode(), slots);
+        if (occupied.size() >= slots) {
+            DreamCrucible.LOGGER.warn("all {} dream arenas are in use; {} shares arena {}",
+                    slots, player.getGameProfile().getName(), fallback);
+        }
+        return pickSlot(occupied, slots, fallback);
+    }
+
+    /** The lowest slot nobody holds, or {@code fallback} when every one of them is taken. */
+    static int pickSlot(java.util.Collection<Integer> occupied, int slots, int fallback) {
+        if (slots <= 0) {
+            return 0;
+        }
+        boolean[] taken = new boolean[slots];
+        for (Integer slot : occupied) {
+            if (slot != null && slot >= 0 && slot < slots) {
+                taken[slot] = true;
+            }
+        }
+        for (int i = 0; i < slots; i++) {
+            if (!taken[i]) {
+                return i;
+            }
+        }
+        return Math.floorMod(fallback, slots);
+    }
+
     private static void buildLayer(ServerLevel level, ServerPlayer player, Run run) {
-        // One arena per player per layer, with room for a big server: sixteen slots meant two
-        // players could hash into the same room and overwrite each other's bell, well and altar.
+        // One arena per player per layer: the slot is fixed for the whole night, so going deeper
+        // rebuilds in the same place instead of drifting into a neighbour's room.
         int stride = CrucibleConfig.i(CrucibleConfig.VALUES.roomSize)
                 * CrucibleConfig.i(CrucibleConfig.VALUES.roomsPerSide) + 8;
-        int slot = Math.floorMod(player.getUUID().hashCode(), CrucibleConfig.i(CrucibleConfig.VALUES.arenaSlots));
+        int slot = run.slot;
         BlockPos origin = new BlockPos(slot * stride,
                 CrucibleConfig.i(CrucibleConfig.VALUES.baseY), run.layer * stride);
         run.origin = origin;
@@ -233,15 +285,15 @@ public final class RunSession {
                     .withStyle(ChatFormatting.GRAY), true);
             return false;
         }
+        ServerLevel level = player.getServer().getLevel(DREAM);
+        if (level == null) {
+            return false;
+        }
         run.layer++;
         int erosionStep = PlayerDreamData.load(player).hasUnlock("dream_margin")
                 ? CrucibleConfig.i(CrucibleConfig.VALUES.erosionPerLayerWithMargin)
                 : CrucibleConfig.i(CrucibleConfig.VALUES.erosionPerLayer);
         run.erosion = Math.min(CrucibleConfig.i(CrucibleConfig.VALUES.erosionMax), run.erosion + erosionStep);
-        ServerLevel level = player.getServer().getLevel(DREAM);
-        if (level == null) {
-            return false;
-        }
         // buildLayer already puts the player at the new layer's entrance, off the well they used.
         buildLayer(level, player, run);
         if (run.relics.contains(RelicType.THUNDER_BELL)) {
@@ -327,6 +379,7 @@ public final class RunSession {
 
     private static void finishRun(ServerPlayer player, Run run, boolean failure) {
         RUNS.remove(player.getUUID());
+        DreamCoreApi.setRunInProgress(player, false);
         despawn(player.getServer() == null ? null : player.getServer().getLevel(DREAM), run);
         int extra = failure ? 0 : payoutFor(run);
         DreamCoreApi.settleDream(player, extra, failure);
@@ -338,8 +391,14 @@ public final class RunSession {
             data.addJournal(List.of(Component.translatable("dreamcrucible.journal.insight",
                     run.script.themeName(), run.layer)));
         } else {
+            // A shallow run does not reach the insight, but what it did see is worth shards: three of
+            // them assemble into a memory, which is the other way to make a night pay.
+            int shards = Math.max(1, run.layer);
             data.addJournal(List.of(Component.translatable("dreamcrucible.journal.fragment",
-                    Math.max(1, run.layer), run.script.themeName(), run.layer)));
+                    shards, run.script.themeName(), run.layer)));
+            player.displayClientMessage(Component.translatable("dreamcrucible.msg.shards", shards)
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            DreamCoreApi.addShards(player, shards);
         }
         data.save(player);
 
@@ -358,6 +417,7 @@ public final class RunSession {
         if (run == null) {
             return;
         }
+        DreamCoreApi.setRunInProgress(player, false);
         despawn(player.getServer() == null ? null : player.getServer().getLevel(DREAM), run);
         clearRelics(player);
         DreamCoreApi.settleDream(player, 0, true);
@@ -373,6 +433,7 @@ public final class RunSession {
         if (run == null) {
             return;
         }
+        DreamCoreApi.setRunInProgress(player, false);
         despawn(player.getServer() == null ? null : player.getServer().getLevel(DREAM), run);
         clearRelics(player);
         DreamCoreApi.settleDream(player, payoutFor(run), false);
@@ -439,14 +500,27 @@ public final class RunSession {
         // strip the same potion when another mod (a race, a curio, a beacon) is the one keeping it.
     }
 
+    /**
+     * Puts the player back where they wake up: their bed, or the overworld spawn.
+     *
+     * <p>The respawn point is not taken on faith. It can be in this very dimension (a bed placed
+     * inside an arena, or a mod that owns the respawn anchor), in which case sending the player there
+     * would wake them into another night; and its Y can sit outside the level a config pack resized.
+     */
     public static void sendHome(ServerPlayer player) {
-        ServerLevel home = player.getServer().getLevel(player.getRespawnDimension());
+        MinecraftServer server = player.getServer();
+        if (server == null) {
+            return;
+        }
+        ResourceKey<Level> respawn = player.getRespawnDimension();
+        ServerLevel home = respawn == null || respawn.equals(DREAM) ? null : server.getLevel(respawn);
         BlockPos pos = player.getRespawnPosition();
         if (home == null || pos == null) {
-            home = player.getServer().overworld();
+            home = server.overworld();
             pos = home.getSharedSpawnPos();
         }
-        player.teleportTo(home, pos.getX() + 0.5, pos.getY() + 0.1, pos.getZ() + 0.5, player.getYRot(), player.getXRot());
+        double y = Mth.clamp(pos.getY() + 0.1, home.getMinBuildHeight() + 1.0, home.getMaxBuildHeight() - 2.0);
+        player.teleportTo(home, pos.getX() + 0.5, y, pos.getZ() + 0.5, player.getYRot(), player.getXRot());
     }
 
     public static void tick(ServerPlayer player) {
@@ -458,12 +532,18 @@ public final class RunSession {
             type.pulse(player);
         }
         if (run.arena != null && run.relics.contains(RelicType.OLD_DOORPLATE)
-                && player.getHealth() <= CrucibleConfig.d(CrucibleConfig.VALUES.doorplateHealth)) {
+                && player.getHealth() <= CrucibleConfig.d(CrucibleConfig.VALUES.doorplateHealth)
+                && player.level().getGameTime() >= run.doorplateReadyAt) {
             BlockPos entrance = run.arena.entrance();
             ServerLevel level = player.getServer().getLevel(DREAM);
             if (level != null) {
+                // Without the cooldown the relic teleported the player home once a second and never let
+                // them fight again; the small heal is what makes the rescue a rescue instead of a loop.
+                run.doorplateReadyAt = player.level().getGameTime()
+                        + CrucibleConfig.i(CrucibleConfig.VALUES.doorplateCooldownTicks);
                 player.teleportTo(level, entrance.getX() + 0.5, entrance.getY(), entrance.getZ() + 0.5,
                         player.getYRot(), player.getXRot());
+                player.heal((float) CrucibleConfig.d(CrucibleConfig.VALUES.doorplateHeal));
                 player.displayClientMessage(Component.translatable("dreamcrucible.msg.doorplate")
                         .withStyle(ChatFormatting.GRAY), true);
             }

@@ -32,6 +32,10 @@ public final class CrucibleConfig {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
+    public static boolean b(ModConfigSpec.BooleanValue value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
     /** Safe to read at any time: before the file is read, the defaults below are what a player gets. */
     public static final class Values {
         public final ModConfigSpec.IntValue logsForADay;
@@ -85,6 +89,20 @@ public final class CrucibleConfig {
         public final ModConfigSpec.IntValue resistanceTicks;
         public final ModConfigSpec.DoubleValue honeyHeal;
         public final ModConfigSpec.DoubleValue doorplateHealth;
+        public final ModConfigSpec.IntValue doorplateCooldownTicks;
+        public final ModConfigSpec.DoubleValue doorplateHeal;
+
+        public final ModConfigSpec.BooleanValue skillsEnabled;
+        public final ModConfigSpec.IntValue skillCooldownTicks;
+        public final ModConfigSpec.IntValue foldStepCost;
+        public final ModConfigSpec.IntValue foldStepDistance;
+        public final ModConfigSpec.IntValue honeyMendCost;
+        public final ModConfigSpec.DoubleValue honeyMendHeal;
+        public final ModConfigSpec.IntValue silenceVeilCost;
+        public final ModConfigSpec.IntValue silenceVeilSeconds;
+
+        public final ModConfigSpec.IntValue leadsSearchRadiusChunks;
+        public final ModConfigSpec.BooleanValue leadsSkipExistingChunks;
 
         Values(ModConfigSpec.Builder builder) {
             builder.push("capture");
@@ -193,6 +211,41 @@ public final class CrucibleConfig {
                     .defineInRange("honeyHeal", 4.0, 0.0, 1024.0);
             doorplateHealth = builder.comment("Health at which the old doorplate pulls you back to the entrance.")
                     .defineInRange("doorplateHealth", 6.0, 0.0, 1024.0);
+            doorplateCooldownTicks = builder
+                    .comment("Ticks the old doorplate waits before it may rescue you again.")
+                    .defineInRange("doorplateCooldownTicks", 200, 20, 7200);
+            doorplateHeal = builder.comment("Health the old doorplate restores when it pulls you back.")
+                    .defineInRange("doorplateHeal", 2.0, 0.0, 1024.0);
+            builder.pop();
+
+            builder.push("skills");
+            skillsEnabled = builder
+                    .comment("Whether a relic with an active half can spend lucidity on it.")
+                    .define("enabled", true);
+            skillCooldownTicks = builder
+                    .comment("Ticks one ability waits before it can be used again.")
+                    .defineInRange("cooldownTicks", 100, 0, 7200);
+            foldStepCost = builder.comment("Lucidity a fold step costs.")
+                    .defineInRange("foldStepCost", 3, 0, 100);
+            foldStepDistance = builder.comment("How far a fold step reaches, in blocks.")
+                    .defineInRange("foldStepDistance", 3, 1, 16);
+            honeyMendCost = builder.comment("Lucidity denying a wound costs.")
+                    .defineInRange("honeyMendCost", 2, 0, 100);
+            honeyMendHeal = builder.comment("Health restored by denying a wound.")
+                    .defineInRange("honeyMendHeal", 4.0, 0.0, 1024.0);
+            silenceVeilCost = builder.comment("Lucidity pulling the silence blanket over yourself costs.")
+                    .defineInRange("silenceVeilCost", 2, 0, 100);
+            silenceVeilSeconds = builder.comment("Seconds of invisibility the silence blanket buys.")
+                    .defineInRange("silenceVeilSeconds", 8, 1, 120);
+            builder.pop();
+
+            builder.push("leads");
+            leadsSearchRadiusChunks = builder
+                    .comment("How far, in chunks, a coordinate entry searches when it names no radius of its own.")
+                    .defineInRange("searchRadiusChunks", 96, 1, 1024);
+            leadsSkipExistingChunks = builder
+                    .comment("Only look in chunks that already exist; false searches like /locate and may build some.")
+                    .define("skipExistingChunks", false);
             builder.pop();
         }
     }

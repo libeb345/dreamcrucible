@@ -55,6 +55,8 @@ public final class ModBlocks {
                         for (DeferredItem<? extends Item> item : ModItems.RELICS.values()) {
                             output.accept(item.get());
                         }
+                        com.dreamcrucible.content.Blueprints.all().stream().findFirst()
+                                .ifPresent(blueprint -> output.accept(ModItems.blueprintScroll(blueprint)));
                     })
                     .build());
 }

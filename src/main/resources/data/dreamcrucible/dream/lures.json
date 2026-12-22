@@ -1,0 +1,22 @@
+{
+  "lures": [
+    { "item": "minecraft:bone", "affinity": "beast" },
+    { "item": "minecraft:rotten_flesh", "affinity": "beast" },
+    { "item": "minecraft:feather", "affinity": "beast" },
+    { "item": "minecraft:obsidian", "affinity": "void" },
+    { "item": "minecraft:ender_pearl", "affinity": "void" },
+    { "item": "minecraft:amethyst_shard", "affinity": "void" },
+    { "item": "minecraft:blaze_powder", "affinity": "fire" },
+    { "item": "minecraft:magma_cream", "affinity": "fire" },
+    { "item": "minecraft:charcoal", "affinity": "fire" },
+    { "item": "minecraft:cobblestone", "affinity": "stone" },
+    { "item": "minecraft:stone", "affinity": "stone" },
+    { "item": "minecraft:deepslate", "affinity": "stone" },
+    { "item": "minecraft:poppy", "affinity": "bloom" },
+    { "item": "minecraft:sunflower", "affinity": "bloom" },
+    { "item": "minecraft:honeycomb", "affinity": "bloom" },
+    { "item": "minecraft:bread", "affinity": "home" },
+    { "item": "minecraft:cooked_beef", "affinity": "home" },
+    { "item": "minecraft:white_wool", "affinity": "home" }
+  ]
+}

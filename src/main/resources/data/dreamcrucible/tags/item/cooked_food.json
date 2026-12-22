@@ -8,6 +8,9 @@
     "minecraft:cooked_cod",
     "minecraft:cooked_salmon",
     "minecraft:baked_potato",
-    "minecraft:bread"
+    "minecraft:bread",
+    "#c:foods/cooked_meat",
+    "#c:foods/cooked_fish",
+    "#c:foods/bread"
   ]
 }

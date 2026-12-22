@@ -3,6 +3,7 @@ package com.dreamcrucible.event;
 import com.dreamcrucible.DreamCrucible;
 import com.dreamcrucible.config.CrucibleConfig;
 import com.dreamcrucible.content.ModTags;
+import com.dreamcrucible.run.RunSession;
 import com.dreamcore.api.DreamCoreApi;
 import com.dreamcore.config.DreamConfig;
 import com.dreamcore.api.DreamSettledEvent;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -28,12 +30,15 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
+import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
+import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.TradeWithVillagerEvent;
@@ -110,6 +115,14 @@ public final class CaptureEvents {
     private CaptureEvents() {
     }
 
+    /**
+     * Nothing that happens inside the walkable dream is a memory of the day: walking around an arena is
+     * not walking a thousand blocks, and standing still in one is not an afternoon by the fire.
+     */
+    private static boolean inDream(ServerPlayer player) {
+        return player.level().dimension().equals(RunSession.DREAM);
+    }
+
     private static Tracker tracker(ServerPlayer player) {
         Tracker tracker = TRACKERS.get(player.getUUID());
         if (tracker == null) {
@@ -141,6 +154,18 @@ public final class CaptureEvents {
             tracker.dayNapAward = false;
         }
         return tracker;
+    }
+
+    /**
+     * A sleep that skipped the night in a single tick is never seen by the per-second poll, so a
+     * daytime nap is noticed at the moment the bed accepts it instead.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onCanSleep(CanPlayerSleepEvent event) {
+        if (event.getProblem() == null && event.getEntity() instanceof ServerPlayer player
+                && player.level().isDay()) {
+            DreamCoreApi.award(player, "slept_day");
+        }
     }
 
     // ---- animals -------------------------------------------------------------
@@ -225,6 +250,24 @@ public final class CaptureEvents {
         }
     }
 
+    /**
+     * A caught fish, not a fish that happened to be lying on the ground. Picking one out of a chest or
+     * off a mod's fish farm is not fishing, and a pack with a hundred food mods makes that difference
+     * impossible to miss.
+     */
+    @SubscribeEvent
+    public static void onFished(ItemFishedEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        for (ItemStack stack : event.getDrops()) {
+            if (stack.is(ItemTags.FISHES)) {
+                DreamCoreApi.award(player, "fishing");
+                return;
+            }
+        }
+    }
+
     @SubscribeEvent
     public static void onPickup(ItemEntityPickupEvent.Post event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) {
@@ -233,10 +276,6 @@ public final class CaptureEvents {
         ItemStack stack = event.getOriginalStack();
         if (stack.is(Items.DIAMOND)) {
             DreamCoreApi.award(player, "first_diamond");
-        }
-        if (stack.is(Items.COD) || stack.is(Items.SALMON) || stack.is(Items.TROPICAL_FISH)
-                || stack.is(Items.PUFFERFISH)) {
-            DreamCoreApi.award(player, "fishing");
         }
         if (stack.is(ModTags.HARVESTABLE)) {
             Tracker tracker = tracker(player);
@@ -285,6 +324,9 @@ public final class CaptureEvents {
         }
         ticks++;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            if (inDream(player)) {
+                continue;
+            }
             // Touch the tracker first: walking and standing still are tracked with no event to open them.
             Tracker tracker = tracker(player);
             resolveLavaEscape(player, tracker);
@@ -362,7 +404,7 @@ public final class CaptureEvents {
     }
 
     private static void trackLost(ServerPlayer player) {
-        if (!(player.level() instanceof ServerLevel level) || level.dimension() != ServerLevel.OVERWORLD) {
+        if (!(player.level() instanceof ServerLevel level) || !level.dimension().equals(ServerLevel.OVERWORLD)) {
             return;
         }
         if (!level.isNight()) {
@@ -380,7 +422,7 @@ public final class CaptureEvents {
 
     private static void trackFirstNight(ServerPlayer player, Tracker tracker) {
         if (tracker.firstNightOut || !(player.level() instanceof ServerLevel level)
-                || level.dimension() != ServerLevel.OVERWORLD) {
+                || !level.dimension().equals(ServerLevel.OVERWORLD)) {
             return;
         }
         long dayTime = level.getDayTime();
@@ -395,7 +437,7 @@ public final class CaptureEvents {
 
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative()) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || player.isCreative() || inDream(player)) {
             return;
         }
         Tracker tracker = tracker(player);
@@ -407,7 +449,7 @@ public final class CaptureEvents {
                 tracker.loggedAward = true;
                 DreamCoreApi.award(player, "wood_chopped");
             }
-        } else if (state.is(BlockTags.BASE_STONE_OVERWORLD)) {
+        } else if (state.is(ModTags.DREAM_STONE)) {
             tracker.stone++;
             if (!tracker.stoneAward && tracker.stone >= CrucibleConfig.i(CrucibleConfig.VALUES.stoneForADay)) {
                 tracker.stoneAward = true;
@@ -418,7 +460,8 @@ public final class CaptureEvents {
 
     @SubscribeEvent
     public static void onCraft(PlayerEvent.ItemCraftedEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && !event.getCrafting().isEmpty()) {
+        if (event.getEntity() instanceof ServerPlayer player && !event.getCrafting().isEmpty()
+                && !player.isCreative() && !inDream(player)) {
             tracker(player).itemsCrafted++;
             DreamCoreApi.award(player, "crafted");
         }
@@ -426,7 +469,7 @@ public final class CaptureEvents {
 
     @SubscribeEvent
     public static void onPlant(BlockEvent.EntityPlaceEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player
+        if (event.getEntity() instanceof ServerPlayer player && !player.isCreative()
                 && event.getPlacedBlock().getBlock() instanceof CropBlock) {
             DreamCoreApi.award(player, "farm_planted");
         }
@@ -441,8 +484,11 @@ public final class CaptureEvents {
 
     @SubscribeEvent
     public static void onShear(PlayerInteractEvent.EntityInteract event) {
+        // Right-clicking a sheep with shears is not shearing when there is no wool on it: that click
+        // is how a player feeds or breeds the flock, and it must not read as the day's one good deed.
         if (event.getEntity() instanceof ServerPlayer player
-                && event.getTarget() instanceof Sheep
+                && event.getTarget() instanceof Sheep sheep
+                && sheep.readyForShearing()
                 && event.getItemStack().is(Items.SHEARS)) {
             DreamCoreApi.award(player, "sheared");
         }
@@ -467,6 +513,21 @@ public final class CaptureEvents {
     private static void trackQuiet(ServerPlayer player, Tracker tracker) {
         double x = player.getX();
         double z = player.getZ();
+        if (player.isSleeping()) {
+            // Lying in bed all night is not an afternoon spent standing still, and a bed is not a fire:
+            // only the daytime nap is a memory here.
+            tracker.stillSeconds = 0;
+            tracker.skySeconds = 0;
+            tracker.fireSeconds = 0;
+            tracker.rainSeconds = 0;
+            tracker.stillX = x;
+            tracker.stillZ = z;
+            if (!tracker.dayNapAward && player.level().isDay()) {
+                tracker.dayNapAward = true;
+                DreamCoreApi.award(player, "slept_day");
+            }
+            return;
+        }
         tracker.stillSeconds = Math.hypot(x - tracker.stillX, z - tracker.stillZ) < 0.15
                 ? tracker.stillSeconds + 1 : 0;
         tracker.stillX = x;
@@ -496,17 +557,12 @@ public final class CaptureEvents {
                 DreamCoreApi.award(player, "rained_on");
             }
         }
-
-        if (!tracker.dayNapAward && player.isSleeping() && player.level().isDay()) {
-            tracker.dayNapAward = true;
-            DreamCoreApi.award(player, "slept_day");
-        }
     }
 
     /** A whole day with no mining, no crafting and almost no walking. */
     private static void trackIdleDay(ServerPlayer player, Tracker tracker) {
         if (tracker.idleChecked || !(player.level() instanceof ServerLevel level)
-                || level.dimension() != ServerLevel.OVERWORLD) {
+                || !level.dimension().equals(ServerLevel.OVERWORLD)) {
             return;
         }
         long time = PlayerDreamData.timeOfDay(level.getDayTime());

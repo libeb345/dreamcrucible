@@ -4,6 +4,7 @@ import com.dreamcore.api.DreamCoreApi;
 import com.dreamcrucible.config.CrucibleConfig;
 import com.dreamcrucible.content.CrucibleData;
 import com.dreamcrucible.registry.ModBlocks;
+import com.dreamcrucible.registry.ModComponents;
 import com.dreamcrucible.registry.ModItems;
 import com.dreamcrucible.run.RunSession;
 import net.neoforged.bus.api.IEventBus;
@@ -24,6 +25,7 @@ public class DreamCrucible {
         CrucibleData.load();
         ModBlocks.register(modBus);
         ModItems.ITEMS.register(modBus);
+        ModComponents.DATA_COMPONENTS.register(modBus);
         DreamCoreApi.registerRunLauncher(new RunSession.Launcher());
 
     }

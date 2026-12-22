@@ -12,10 +12,13 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,6 +34,8 @@ import java.util.List;
 public final class CrucibleData {
 
     private static final String ROOT = "/data/dreamcrucible/dream/";
+    /** Where a pack may put its own copy of a content file, relative to the config directory. */
+    private static final String CONFIG_ROOT = "dreamcrucible/dream/";
 
     private CrucibleData() {
     }
@@ -39,6 +44,9 @@ public final class CrucibleData {
         int memories = memories();
         int themes = themes();
         int reactions = reactions();
+        Lures.load();
+        Blueprints.load();
+        Leads.load();
         DreamCrucible.LOGGER.info("Dream Crucible data: {} memories, {} places, {} reactions", memories, themes, reactions);
     }
 
@@ -109,7 +117,16 @@ public final class CrucibleData {
         return root.getAsJsonArray(key);
     }
 
+    /** Shared with the other data loaders, so every file is read the same way. */
+    static JsonObject readJson(String file) {
+        return read(file);
+    }
+
     private static JsonObject read(String file) {
+        JsonObject override = readOverride(file);
+        if (override != null) {
+            return override;
+        }
         try (InputStream stream = CrucibleData.class.getResourceAsStream(ROOT + file)) {
             if (stream == null) {
                 DreamCrucible.LOGGER.warn("missing data file {}", ROOT + file);
@@ -118,6 +135,32 @@ public final class CrucibleData {
             return JsonParser.parseString(new String(stream.readAllBytes(), StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException | RuntimeException e) {
             DreamCrucible.LOGGER.error("cannot read {}", ROOT + file, e);
+            return null;
+        }
+    }
+
+    /**
+     * A pack can swap a whole content file without unpacking the jar: {@code config/dreamcrucible/dream/}
+     * wins over the copy inside the jar, file by file. A file that does not parse is reported and the
+     * jar copy is used instead, so one bad edit cannot take the memory registry down with it.
+     */
+    private static JsonObject readOverride(String file) {
+        Path path;
+        try {
+            path = FMLPaths.CONFIGDIR.get().resolve(CONFIG_ROOT + file);
+        } catch (RuntimeException e) {
+            // No config directory yet (a test harness, an early loader phase): the jar copy stands.
+            return null;
+        }
+        if (!Files.isRegularFile(path)) {
+            return null;
+        }
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8)).getAsJsonObject();
+            DreamCrucible.LOGGER.info("content file {} comes from the config directory", file);
+            return root;
+        } catch (IOException | RuntimeException e) {
+            DreamCrucible.LOGGER.error("cannot read {}; using the copy inside the jar", path, e);
             return null;
         }
     }

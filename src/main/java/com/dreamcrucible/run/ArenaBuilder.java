@@ -136,7 +136,15 @@ public final class ArenaBuilder {
         place(level, cursor, baseX + cell - 3, baseY + 1, baseZ + cell - 3, palette.accent());
     }
 
-    /** @param openingAlongZ true when the wall runs along X, so the doorway spreads along Z */
+    /**
+     * Cuts a doorway between two rooms.
+     *
+     * <p>Each room builds its own four walls, so a boundary between two cells is two blocks thick:
+     * the wall at {@code wall} and the one immediately back toward the first room. Cutting only the
+     * facing plane leaves the other one standing and seals the entrance room; both are opened here.
+     *
+     * @param openingAlongZ true when the wall runs along X, so the doorway spreads along Z
+     */
     private static void carveDoor(ServerLevel level, BlockPos.MutableBlockPos cursor, BlockPos wall,
                                   boolean openingAlongZ) {
         BlockState air = Blocks.AIR.defaultBlockState();
@@ -145,6 +153,9 @@ public final class ArenaBuilder {
                 int x = openingAlongZ ? wall.getX() : wall.getX() + d;
                 int z = openingAlongZ ? wall.getZ() + d : wall.getZ();
                 place(level, cursor, x, wall.getY() + dy, z, air);
+                int backX = openingAlongZ ? x - 1 : x;
+                int backZ = openingAlongZ ? z : z - 1;
+                place(level, cursor, backX, wall.getY() + dy, backZ, air);
             }
         }
     }
