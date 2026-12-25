@@ -3,6 +3,8 @@ package com.dreamcrucible.content;
 import com.dreamcore.data.PlayerDreamData;
 import com.dreamcore.registry.Reaction;
 import com.dreamcrucible.DreamCrucible;
+import com.dreamcrucible.advancement.Advancements;
+import com.dreamcrucible.registry.ModSounds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -11,6 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -152,6 +155,9 @@ public final class Blueprints {
         }
         player.displayClientMessage(Component.translatable("dreamcrucible.msg.scroll.forged",
                 blueprint.productName()).withStyle(ChatFormatting.GOLD), true);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.FORGE.get(), SoundSource.PLAYERS, 0.8F, 1.0F);
+        Advancements.award(player, "first_forge");
         return true;
     }
 

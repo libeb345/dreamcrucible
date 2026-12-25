@@ -7,10 +7,12 @@ import com.dreamcore.content.Affinity;
 import com.dreamcore.data.PlayerDreamData;
 import com.dreamcore.narration.DreamScript;
 import com.dreamcore.registry.ThemeRegistry;
+import com.dreamcrucible.advancement.Advancements;
 import com.dreamcrucible.config.CrucibleConfig;
 import com.dreamcrucible.item.RelicItem;
 import com.dreamcrucible.registry.ModBlocks;
 import com.dreamcrucible.registry.ModItems;
+import com.dreamcrucible.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -21,6 +23,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -61,6 +64,8 @@ public final class RunSession {
         final DreamScript script;
         final Affinity affinity;
         final long seed;
+        /** The rule this night bends, or null when traits are switched off. */
+        final DreamTrait trait;
         /** Scoreboard tag on every mob this run spawned, so the night can take its own monsters away. */
         final String mobTag;
         /** Which arena of the dream dimension this run owns for its whole life. */
@@ -87,6 +92,7 @@ public final class RunSession {
             this.seed = seed;
             this.mobTag = mobTag;
             this.slot = slot;
+            this.trait = CrucibleConfig.b(CrucibleConfig.VALUES.traitsEnabled) ? DreamTrait.pick(seed) : null;
         }
     }
 
@@ -117,12 +123,18 @@ public final class RunSession {
                 freeSlot(player, Math.max(1, CrucibleConfig.i(CrucibleConfig.VALUES.arenaSlots))));
         run.lucidity = CrucibleConfig.i(CrucibleConfig.VALUES.startingLucidity)
                 + (PlayerDreamData.load(player).hasUnlock("deep_lucidity")
-                ? CrucibleConfig.i(CrucibleConfig.VALUES.lucidityUnlockBonus) : 0);
+                ? CrucibleConfig.i(CrucibleConfig.VALUES.lucidityUnlockBonus) : 0)
+                + (run.trait == null ? 0 : run.trait.lucidityBonus());
         RUNS.put(player.getUUID(), run);
         DreamCoreApi.setRunInProgress(player, true);
         buildLayer(level, player, run);
         player.displayClientMessage(Component.translatable("dreamcrucible.msg.layer", 1, script.themeName())
                 .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        if (run.trait != null) {
+            player.sendSystemMessage(Component.translatable("dreamcrucible.msg.trait",
+                            run.trait.displayName(), run.trait.summary())
+                    .withStyle(ChatFormatting.DARK_AQUA));
+        }
         return true;
     }
 
@@ -192,7 +204,8 @@ public final class RunSession {
 
     private static void spawnMobs(ServerLevel level, ServerPlayer player, Run run) {
         int count = CrucibleConfig.i(CrucibleConfig.VALUES.mobsBase)
-                + CrucibleConfig.i(CrucibleConfig.VALUES.mobsPerLayer) * run.layer;
+                + CrucibleConfig.i(CrucibleConfig.VALUES.mobsPerLayer) * run.layer
+                + (run.trait == null ? 0 : run.trait.extraMobsPerLayer() * run.layer);
         List<EntityType<? extends Mob>> roster = rosterFor(run.affinity);
         for (int i = 0; i < count; i++) {
             BlockPos spot = run.arena.spawnPoints().get(i % run.arena.spawnPoints().size());
@@ -257,6 +270,8 @@ public final class RunSession {
         }
         wolf.setTarget(player);
         level.addFreshEntity(wolf);
+        level.playSound(null, spot.getX() + 0.5, spot.getY() + 0.5, spot.getZ() + 0.5,
+                ModSounds.BOSS.get(), SoundSource.HOSTILE, 1.0F, 1.0F);
         run.bossSpawned = true;
         player.displayClientMessage(Component.translatable("dreamcrucible.msg.boss.rise")
                 .withStyle(ChatFormatting.RED), true);
@@ -293,9 +308,14 @@ public final class RunSession {
         int erosionStep = PlayerDreamData.load(player).hasUnlock("dream_margin")
                 ? CrucibleConfig.i(CrucibleConfig.VALUES.erosionPerLayerWithMargin)
                 : CrucibleConfig.i(CrucibleConfig.VALUES.erosionPerLayer);
+        if (run.trait != null) {
+            erosionStep += run.trait.extraErosionPerLayer();
+        }
         run.erosion = Math.min(CrucibleConfig.i(CrucibleConfig.VALUES.erosionMax), run.erosion + erosionStep);
         // buildLayer already puts the player at the new layer's entrance, off the well they used.
         buildLayer(level, player, run);
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.WELL.get(), SoundSource.PLAYERS, 0.9F, 1.0F);
         if (run.relics.contains(RelicType.THUNDER_BELL)) {
             level.getEntitiesOfClass(Monster.class, player.getBoundingBox().inflate(24))
                     .forEach(mob -> mob.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 3, false, false)));
@@ -307,6 +327,9 @@ public final class RunSession {
         Component state = Component.translatable(stateKey, run.erosion);
         player.displayClientMessage(Component.translatable("dreamcrucible.msg.layer", run.layer, state)
                 .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        if (run.layer >= 3) {
+            Advancements.award(player, "deep_dive");
+        }
         return true;
     }
 
@@ -320,7 +343,9 @@ public final class RunSession {
                     .withStyle(ChatFormatting.DARK_RED), true);
             return false;
         }
-        if (run.erosion >= CrucibleConfig.i(CrucibleConfig.VALUES.bellLucidityThreshold)) {
+        boolean bellCosts = run.erosion >= CrucibleConfig.i(CrucibleConfig.VALUES.bellLucidityThreshold)
+                || (run.trait != null && run.trait.bellAlwaysCosts());
+        if (bellCosts) {
             if (run.lucidity < 1) {
                 player.displayClientMessage(Component.translatable("dreamcrucible.msg.bell.no_lucidity")
                         .withStyle(ChatFormatting.DARK_RED), true);
@@ -328,6 +353,9 @@ public final class RunSession {
             }
             run.lucidity--;
         }
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                ModSounds.BELL.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+        Advancements.award(player, "bell_ring");
         finishRun(player, run, false);
         return true;
     }
@@ -351,6 +379,8 @@ public final class RunSession {
         RelicType type = pool.get(Math.floorMod(pos.hashCode() + run.layer * 31, pool.size()));
         run.relics.add(type);
         player.addItem(new ItemStack(ModItems.itemFor(type)));
+        player.level().playSound(null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5,
+                ModSounds.ALTAR.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
         player.displayClientMessage(Component.translatable("dreamcrucible.msg.relic",
                         Component.translatable("item.dreamcrucible.relic_" + type.id()),
                         Component.translatable("item.dreamcrucible.relic_" + type.id() + ".lore"))
@@ -364,6 +394,7 @@ public final class RunSession {
             return;
         }
         run.bossKilled = true;
+        Advancements.award(player, "boss_slayer");
         run.erosion = Math.max(0, run.erosion - CrucibleConfig.i(CrucibleConfig.VALUES.bossErosionRelief));
         player.displayClientMessage(Component.translatable("dreamcrucible.msg.boss.dead")
                 .withStyle(ChatFormatting.GOLD), true);

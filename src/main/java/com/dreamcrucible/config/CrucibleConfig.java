@@ -76,6 +76,7 @@ public final class CrucibleConfig {
         public final ModConfigSpec.IntValue bossResidueBonus;
         public final ModConfigSpec.IntValue bellLucidityThreshold;
         public final ModConfigSpec.IntValue erosionNightmare;
+        public final ModConfigSpec.BooleanValue traitsEnabled;
 
         public final ModConfigSpec.IntValue roomsPerSide;
         public final ModConfigSpec.IntValue roomSize;
@@ -183,6 +184,8 @@ public final class CrucibleConfig {
                     .defineInRange("residuePerLayer", 4, 0, 1000);
             bossResidueBonus = builder.comment("Extra residue for killing the boss.")
                     .defineInRange("bossResidueBonus", 6, 0, 1000);
+            traitsEnabled = builder.comment("Whether each run draws a dream trait that bends one rule for the night.")
+                    .define("traitsEnabled", true);
             builder.pop();
 
             builder.push("arena");

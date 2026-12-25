@@ -1,5 +1,6 @@
 package com.dreamcrucible.run;
 
+import com.dreamcrucible.advancement.Advancements;
 import com.dreamcrucible.config.CrucibleConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -152,6 +153,7 @@ public final class Skills {
         run.skillUsedAt.put(skill.id(), now);
         player.displayClientMessage(Component.translatable("dreamcrucible.skill.used",
                 skill.displayName(), skill.cost(), run.lucidity).withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        Advancements.award(player, "dream_logic");
         return true;
     }
 

@@ -4,6 +4,7 @@ import com.dreamcore.api.DreamSettledEvent;
 import com.dreamcore.data.PlayerDreamData;
 import com.dreamcore.narration.DreamScript;
 import com.dreamcrucible.DreamCrucible;
+import com.dreamcrucible.advancement.Advancements;
 import com.dreamcrucible.config.CrucibleConfig;
 import com.dreamcrucible.content.Leads;
 import com.dreamcrucible.content.Leads.Place;
@@ -90,6 +91,7 @@ public final class LeadEvents {
         data.addJournal(List.of(line));
         data.save(player);
         player.sendSystemMessage(line.copy().withStyle(ChatFormatting.GOLD));
+        Advancements.award(player, "first_lead");
         return true;
     }
 

@@ -136,9 +136,11 @@ class ContentTest {
         Set<String> ids = new HashSet<>();
         for (RelicType relic : RelicType.all()) {
             assertTrue(ids.add(relic.id()), "duplicate relic id " + relic.id());
-            assertFalse(relic.zh().isBlank());
-            assertFalse(relic.lore(true).isBlank());
-            assertFalse(relic.lore(false).isBlank());
+            for (String suffix : List.of("", ".lore")) {
+                String key = "item.dreamcrucible.relic_" + relic.id() + suffix;
+                assertTrue(zh.containsKey(key) && !zh.get(key).isBlank(), "missing from zh_cn: " + key);
+                assertTrue(en.containsKey(key) && !en.get(key).isBlank(), "missing from en_us: " + key);
+            }
             assertTrue(relic.texture().contains(":"), "relic " + relic.id() + " has no texture path");
         }
         assertEquals(10, ids.size());
@@ -415,5 +417,87 @@ class ContentTest {
         assertEquals(3, com.dreamcrucible.config.CrucibleConfig.i(values.foldStepCost));
         assertFalse(com.dreamcrucible.config.CrucibleConfig.b(values.leadsSkipExistingChunks),
                 "the default search behaves like /locate");
+    }
+
+    @Test
+    void everySoundHasASubtitleInBothLanguages() throws IOException {
+        Path relative = Path.of("src/main/resources/assets/dreamcrucible/sounds.json");
+        Path sounds = null;
+        for (Path dir = Path.of("").toAbsolutePath(); dir != null; dir = dir.getParent()) {
+            Path candidate = dir.resolve(relative);
+            if (Files.isRegularFile(candidate)) {
+                sounds = candidate;
+                break;
+            }
+        }
+        assertTrue(sounds != null, "sounds.json not found");
+        String json = Files.readString(sounds, StandardCharsets.UTF_8);
+        for (var entry : com.dreamcrucible.registry.ModSounds.SOUNDS.getEntries()) {
+            assertTrue(json.contains("\"" + entry.getId().getPath() + "\""),
+                    "sounds.json has no entry for " + entry.getId());
+        }
+        Matcher matcher = Pattern.compile("\"subtitle\"\s*:\s*\"([^\"]+)\"").matcher(json);
+        int count = 0;
+        while (matcher.find()) {
+            String key = matcher.group(1);
+            assertTrue(zh.containsKey(key), "missing from zh_cn: " + key);
+            assertTrue(en.containsKey(key), "missing from en_us: " + key);
+            count++;
+        }
+        assertEquals(com.dreamcrucible.registry.ModSounds.SOUNDS.getEntries().size(), count);
+    }
+
+    @Test
+    void everyAdvancementIsTranslatedAndTheCodeOnlyAwardsRealOnes() throws IOException {
+        Path dir = findDir(Path.of("src/main/resources/data/dreamcrucible/advancement"));
+        assertTrue(dir != null, "advancement folder not found");
+        Set<String> files = new HashSet<>();
+        try (Stream<Path> list = Files.list(dir)) {
+            for (Path file : list.toList()) {
+                if (file.toString().endsWith(".json")) {
+                    files.add(file.getFileName().toString().replace(".json", ""));
+                }
+            }
+        }
+        assertFalse(files.isEmpty(), "no advancements shipped");
+        for (String name : files) {
+            String json = Files.readString(dir.resolve(name + ".json"), StandardCharsets.UTF_8);
+            for (String suffix : List.of(".title", ".description")) {
+                String key = "advancement.dreamcrucible." + name + suffix;
+                assertTrue(json.contains(key), name + " does not reference " + key);
+                assertTrue(zh.containsKey(key) && !zh.get(key).isBlank(), "missing from zh_cn: " + key);
+                assertTrue(en.containsKey(key) && !en.get(key).isBlank(), "missing from en_us: " + key);
+            }
+            Matcher parent = Pattern.compile("\"parent\"\s*:\s*\"dreamcrucible:([a-z0-9_]+)\"").matcher(json);
+            if (parent.find()) {
+                assertTrue(files.contains(parent.group(1)), name + " names a missing parent " + parent.group(1));
+            }
+        }
+        Path source = findDir(Path.of("src/main/java/com/dreamcrucible"));
+        assertTrue(source != null, "content source not found");
+        Set<String> awarded = new HashSet<>();
+        try (Stream<Path> walk = Files.walk(source)) {
+            for (Path file : walk.filter(p -> p.toString().endsWith(".java")).toList()) {
+                Matcher matcher = Pattern.compile("Advancements\\.award\\([^,]+,\\s*\"([a-z0-9_]+)\"\\)")
+                        .matcher(Files.readString(file, StandardCharsets.UTF_8));
+                while (matcher.find()) {
+                    awarded.add(matcher.group(1));
+                }
+            }
+        }
+        assertFalse(awarded.isEmpty(), "no advancement is ever awarded");
+        for (String name : awarded) {
+            assertTrue(files.contains(name), "the code awards " + name + ", which has no file");
+        }
+    }
+
+    private static Path findDir(Path relative) {
+        for (Path dir = Path.of("").toAbsolutePath(); dir != null; dir = dir.getParent()) {
+            Path candidate = dir.resolve(relative);
+            if (Files.isDirectory(candidate)) {
+                return candidate;
+            }
+        }
+        return null;
     }
 }
